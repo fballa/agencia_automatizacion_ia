@@ -21,11 +21,43 @@ class NeuroNav {
     this.closeBtn.addEventListener('click', () => this.closeMenu());
     this.overlay.addEventListener('click', () => this.closeMenu());
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.nav.classList.contains('open')) this.closeMenu();
+      if (e.key === 'Escape' && this.nav.classList.contains('open')) { this.closeMenu(); this.toggle.focus(); }
     });
     this.navLinks.forEach(link => {
       link.addEventListener('click', () => this.closeMenu());
     });
+    this.initScrollState();
+    this.initActiveSection();
+  }
+  initScrollState() {
+    const onScroll = () => {
+      const scrolled = window.scrollY > 40;
+      this.header.classList.toggle('is-scrolled', scrolled);
+      this.header.classList.toggle('scrolled', scrolled);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+  initActiveSection() {
+    const links = Array.from(this.nav.querySelectorAll('a[href^="#"]')).filter(a =>
+      a.getAttribute('href').length > 1 && !a.classList.contains('nav-logo') && !a.classList.contains('nav-cta-btn')
+    );
+    const sections = links
+      .map(a => document.getElementById(a.getAttribute('href').slice(1)))
+      .filter(Boolean);
+    if (!sections.length) return;
+    const setActive = () => {
+      const y = window.scrollY + window.innerHeight * 0.35;
+      let current = sections[0];
+      sections.forEach(sec => { if (sec.offsetTop <= y) current = sec; });
+      links.forEach(a => {
+        if (a.getAttribute('href') === '#' + current.id) { a.setAttribute('aria-current', 'true'); }
+        else { a.removeAttribute('aria-current'); }
+      });
+    };
+    window.addEventListener('scroll', setActive, { passive: true });
+    window.addEventListener('resize', setActive);
+    setActive();
   }
   toggleMenu() {
     const isOpen = this.nav.classList.toggle('open');
@@ -34,6 +66,7 @@ class NeuroNav {
     this.overlay.classList.toggle('active');
     this.header.classList.toggle('menu-open', isOpen);
     document.body.style.overflow = isOpen ? 'hidden' : '';
+    if (isOpen) { this.closeBtn.focus(); } else { this.toggle.focus(); }
   }
   closeMenu() {
     this.nav.classList.remove('open');
